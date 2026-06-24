@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>YouTube Downloader</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body id="body">
+
+<div class="container">
+
+    <h1>🎬 YouTube Downloader</h1>
+
+    <button onclick="toggleTheme()">🌗 Toggle Theme</button>
+
+    <input type="text" id="url" placeholder="Paste YouTube URL">
+
+    <button onclick="getInfo()">Preview</button>
+
+    <div id="preview"></div>
+
+    <select id="mode">
+        <option value="video">Video</option>
+        <option value="audio">Audio (MP3)</option>
+    </select>
+
+    <select id="quality">
+        <option value="best">Best</option>
+        <option value="bestvideo[height<=1080]+bestaudio">1080p</option>
+        <option value="bestvideo[height<=720]+bestaudio">720p</option>
+    </select>
+
+    <button onclick="startDownload()">Download</button>
+
+    <div class="progress-bar">
+        <div id="progress"></div>
+    </div>
+
+    <p id="status"></p>
+
+</div>
+
+<script>
+let filePath = "";
+
+// 🎬 Preview thumbnail
+async function getInfo() {
+    const url = document.getElementById("url").value;
+
+    const res = await fetch("/info", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ url })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+        document.getElementById("preview").innerHTML = `
+            <h3>${data.title}</h3>
+            <img src="${data.thumbnail}" width="100%">
+        `;
+    }
+}
+
+// ⬇️ Download
+async function startDownload() {
+    const url = document.getElementById("url").value;
+    const quality = document.getElementById("quality").value;
+    const mode = document.getElementById("mode").value;
+
+    document.getElementById("status").innerText = "Downloading...";
+
+    fetch("/download", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ url, quality, mode })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            filePath = data.file;
+            document.getElementById("status").innerHTML =
+                `<a href="/get-file?path=${filePath}">⬇ Download File</a>`;
+        }
+    });
+
+    updateProgress();
+}
+
+// 📊 Progress
+function updateProgress() {
+    const bar = document.getElementById("progress");
+
+    const interval = setInterval(async () => {
+        const res = await fetch("/progress");
+        const data = await res.json();
+
+        bar.style.width = data.percent + "%";
+
+        if (data.percent >= 100) clearInterval(interval);
+    }, 1000);
+}
+
+// 🌗 Theme toggle
+function toggleTheme() {
+    document.body.classList.toggle("light");
+}
+</script>
+
+</body>
+</html>
